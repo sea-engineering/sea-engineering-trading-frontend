@@ -36,3 +36,39 @@ export const getStorageUrl = (path) => {
 
   return `${BACKEND_URL}/storage/${cleanPath}`;
 };
+
+/**
+ * Normalise une URL de route pour éviter les redirections vers localhost en production.
+ * - Convertit les URLs pointant vers localhost / 127.0.0.1 / le domaine courant en chemin relatif (/...)
+ * - Assure un '/' initial pour les chemins relatifs
+ * - Conserve les URLs externes (ex: https://autre-site.com) telles quelles
+ * @param {string|null|undefined} url
+ * @returns {string}
+ */
+export const normalizeRouteUrl = (url) => {
+  if (!url || typeof url !== 'string') return '';
+
+  const trimmed = url.trim();
+  if (!trimmed) return '';
+
+  if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
+    try {
+      const parsed = new URL(trimmed);
+      const localHosts = ['localhost', '127.0.0.1', '::1', '0.0.0.0'];
+      const isCurrentHost = typeof window !== 'undefined' && parsed.hostname === window.location.hostname;
+
+      if (localHosts.includes(parsed.hostname) || isCurrentHost) {
+        const path = parsed.pathname && parsed.pathname.startsWith('/')
+          ? parsed.pathname
+          : `/${parsed.pathname || ''}`;
+        return `${path}${parsed.search}${parsed.hash}`;
+      }
+
+      return trimmed;
+    } catch {
+      return trimmed;
+    }
+  }
+
+  return trimmed.startsWith('/') ? trimmed : `/${trimmed}`;
+};

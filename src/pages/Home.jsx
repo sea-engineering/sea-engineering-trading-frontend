@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import axios from 'axios';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
-import { API_URL, getStorageUrl } from '../config/api';
+import { API_URL, getStorageUrl, normalizeRouteUrl } from '../config/api';
 import Swiper from 'swiper';
 import { Navigation, Controller, EffectFade, Pagination, Autoplay } from 'swiper/modules';
 import 'swiper/css';
@@ -214,7 +214,11 @@ const Home = () => {
         <div className="swiper" ref={cardsSwiperRef}>
           <div className="swiper-wrapper py-2">
 
-            {cardsData.cards.map((card) => (
+            {cardsData.cards.map((card) => {
+              const targetUrl = normalizeRouteUrl(card.url);
+              const isExternal = /^https?:\/\//i.test(targetUrl);
+
+              return (
               <div key={card.id} className="swiper-slide h-auto">
                 <div className="card w-100 h-100 align-items-start text-wrap text-start rounded-4 px-0 px-xl-2 py-4 py-xl-5 border-secondary-subtle">
                   <div className="card-body pb-0 pt-3 pt-xl-0">
@@ -243,17 +247,24 @@ const Home = () => {
                   <div className="card-footer w-100 bg-transparent border-0 text-body fs-sm fw-normal pt-0 pb-3 pb-xl-0">
                     {i18n.language === 'fr' ? card.description_fr : card.description_en}
                     
-                    {card.url && (
+                    {targetUrl && (
                       <div className="mt-4 text-center text-sm-start">
-                        <Link to={card.url} className="btn btn-primary w-100 w-sm-auto">
-                          {t('explore')}
-                        </Link>
+                        {isExternal ? (
+                          <a href={targetUrl} target="_blank" rel="noopener noreferrer" className="btn btn-primary w-100 w-sm-auto">
+                            {t('explore')}
+                          </a>
+                        ) : (
+                          <Link to={targetUrl} className="btn btn-primary w-100 w-sm-auto">
+                            {t('explore')}
+                          </Link>
+                        )}
                       </div>
                     )}
                   </div>
                 </div>
               </div>
-            ))}
+              );
+            })}
 
           </div>
         </div>
@@ -321,9 +332,9 @@ const Home = () => {
             <p className="fs-lg pb-3 pb-sm-4" style={{ color: ctaData.text_color }}>
               {i18n.language === 'fr' ? ctaData.description_fr : ctaData.description_en}
             </p>
-            <a className="btn btn-lg btn-dark rounded-pill mb-xl-4" href="/contact">
+            <Link className="btn btn-lg btn-dark rounded-pill mb-xl-4" to="/contact">
               {i18n.language === 'fr' ? 'Envoyer votre demande' : 'Send your request'}
-            </a>
+            </Link>
           </div>
         </div>
       </section>
